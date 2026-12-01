@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#075b36">
+<title>ASB Savings Calculator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f1f5f2;padding:20px;color:#24352b}
+.container{max-width:750px;margin:auto}
+.header{background:#075b36;color:white;padding:25px;border-radius:15px;margin-bottom:20px}
+.header h1{font-size:25px;margin-bottom:8px}
+.header p{font-size:14px;opacity:.85}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 12px #0000000a}
+h2{font-size:18px;margin-bottom:18px}
+.field{margin-bottom:17px}
+label{display:block;font-size:14px;font-weight:bold;margin-bottom:7px}
+input{width:100%;padding:12px;border:1px solid #ccd5ce;border-radius:8px;font-size:16px}
+input:focus{outline:2px solid #16834f}
+button{border:none;padding:12px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+.calculate{background:#087443;color:white;width:100%;font-weight:bold}
+.calculate:hover{background:#065c36}
+.result{background:#075b36;color:white;padding:22px;border-radius:12px;margin-bottom:15px}
+.result small{opacity:.8}
+.result h1{font-size:30px;margin-top:10px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.summary div{background:#f1f6f2;padding:15px;border-radius:9px}
+.summary small{color:#647269}
+.summary h3{margin-top:8px;font-size:17px}
+.profit{color:#087443}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:480px;font-size:13px}
+th,td{padding:12px 8px;border-bottom:1px solid #e6ece7;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f1f6f2}
+.note{font-size:12px;color:#718078;line-height:1.6;margin-top:15px}
+@media(max-width:480px){body{padding:12px}.summary{grid-template-columns:1fr 1fr}.result h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>ASB Savings Calculator</h1>
+    <p>Kalkulator simpanan dan anggaran dividen ASB</p>
+  </div>
+  <div class="card">
+    <h2>Maklumat Simpanan</h2>
+    <div class="field">
+      <label for="initial">Baki ASB Sekarang (RM)</label>
+      <input type="number" id="initial" value="0" min="0" step="0.01">
+    </div>
+    <div class="field">
+      <label for="monthly">Simpanan Bulanan (RM)</label>
+      <input type="number" id="monthly" value="500" min="0" step="0.01">
+    </div>
+    <div class="field">
+      <label for="rate">Kadar Dividen Tahunan (%)</label>
+      <input type="number" id="rate" value="5" min="0" step="0.1">
+    </div>
+    <div class="field">
+      <label for="years">Tempoh Simpanan (Tahun)</label>
+      <input type="number" id="years" value="5" min="1" max="40" step="1">
+    </div>
+    <button class="calculate" id="calculateBtn" type="button">Kira Simpanan ASB</button>
+  </div>
+  <div class="card">
+    <h2>Keputusan Simpanan</h2>
+    <div class="result">
+      <small>Anggaran Jumlah Keseluruhan</small>
+      <h1 id="total">RM0.00</h1>
+    </div>
+    <div class="summary">
+      <div><small>Modal Sendiri</small><h3 id="principal">RM0.00</h3></div>
+      <div><small>Jumlah Dividen</small><h3 class="profit" id="dividend">RM0.00</h3></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Jadual Simpanan Tahunan</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tahun</th><th>Modal</th><th>Dividen Tahun</th><th>Jumlah ASB</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <p class="note">Nota: Ini hanyalah anggaran. Model menganggap simpanan bulanan dibuat pada awal setiap bulan dan dividen dikreditkan pada hujung tahun. Pengiraan rasmi ASB menggunakan purata baki minimum bulanan; kadar agihan sebenar berubah dan tidak dijamin. Keputusan sebenar mungkin berbeza.</p>
+  </div>
+</div>
+<script>
+function money(value){
+  return "RM"+value.toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function calculate(){
+  const initial=Number(document.getElementById("initial").value);
+  const monthly=Number(document.getElementById("monthly").value);
+  const rate=Number(document.getElementById("rate").value)/100;
+  const years=Number(document.getElementById("years").value);
+  if(![initial,monthly,rate].every(Number.isFinite)||!Number.isInteger(years)||initial<0||monthly<0||rate<0||years<1||years>40){
+    alert("Sila masukkan nilai yang sah. Tempoh mestilah antara 1 hingga 40 tahun.");
+    return;
+  }
+  let balance=initial,principal=initial,totalDividend=0;
+  const table=document.getElementById("tableBody");
+  table.innerHTML="";
+  for(let year=1;year<=years;year++){
+    let sumOfMonthlyMinimumBalances=0;
+    for(let month=1;month<=12;month++){
+      balance+=monthly;
+      principal+=monthly;
+      sumOfMonthlyMinimumBalances+=balance;
+    }
+    const yearlyDividend=(sumOfMonthlyMinimumBalances/12)*rate;
+    balance+=yearlyDividend;
+    totalDividend+=yearlyDividend;
+    const row=document.createElement("tr");
+    [year,money(principal),money(yearlyDividend),money(balance)].forEach(value=>{
+      const cell=document.createElement("td");
+      cell.textContent=value;
+      row.appendChild(cell);
+    });
+    table.appendChild(row);
+  }
+  document.getElementById("total").textContent=money(balance);
+  document.getElementById("principal").textContent=money(principal);
+  document.getElementById("dividend").textContent=money(totalDividend);
+}
+document.getElementById("calculateBtn").addEventListener("click",calculate);
+calculate();
+</script>
+</body>
+</html>
